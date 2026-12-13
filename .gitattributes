@@ -1,0 +1,5 @@
+* -text
+*.pdf binary
+*.html linguist-generated=true
+*.log linguist-generated=true
+countsOfWords linguist-generated=true

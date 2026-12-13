@@ -1,0 +1,19 @@
+universe = vanilla
+executable = Count.sh
+arguments = $Fnx(play)
+
+request_cpus = 1
+request_memory = 512MB
+request_disk = 100MB
+
+should_transfer_files = YES
+when_to_transfer_output = ON_EXIT
+transfer_input_files = $(play)
+transfer_output_files = $Fnx(play).sorted
+transfer_output_remaps = "$Fnx(play).sorted=real_sorted/$Fnx(play).sorted"
+
+log = logs/count.$(Cluster).log
+output = logs/count.$(Cluster).$(Process).out
+error = logs/count.$(Cluster).$(Process).err
+
+queue play from plays.txt

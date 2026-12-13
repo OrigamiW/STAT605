@@ -1,0 +1,3 @@
+JOB WORDS count.sub
+SCRIPT PRE WORDS pre.sh
+SCRIPT POST WORDS post_dag.sh $SUCCESS

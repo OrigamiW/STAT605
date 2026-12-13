@@ -1,0 +1,104 @@
+# Finding cB58 among 100 noisy spectra
+
+Yongrun Huang
+
+## Comparing distance metrics and standardization
+
+I tested whether a template of the galaxy cB58 could identify a known observation among 100 spectra. I moved the 2,181-sample template one sample at a time along each spectrum. For each spectrum, I kept the smallest distance and the offset where it occurred, then ranked the spectra by distance.
+
+I started with Manhattan distance to limit the influence of large spikes. I standardized the template and each full observation separately. The known cB58 observation ranked 32nd.
+
+Changing only the distance metric to Euclidean distance moved cB58 to fourth place.
+
+The known observation had 3,833 samples. Each comparison used 2,181 of them, but the other 1,652 still affected the mean and standard deviation. I recalculated both statistics inside each window and kept Euclidean distance. The known observation ranked third.
+
+## Manhattan distance baseline
+
+This function takes the standardized template and a full standardized observation. It returns the minimum distance and the starting index of the best window.
+
+```{r first-attempt, eval=FALSE}
+find_best_match <- function(target_z, noisy_z) {
+  n <- length(target_z)
+  n_positions <- length(noisy_z) - n + 1
+  distances <- numeric(n_positions)
+
+  for (i in seq_len(n_positions)) {
+    segment <- noisy_z[i:(i + n - 1)]
+    distances[i] <- sum(abs(target_z - segment))
+  }
+
+  best_i <- which.min(distances)
+  c(distance = distances[best_i], i = best_i)
+}
+```
+
+## Results with window standardization
+
+The known cB58 match starts at sample 520. R counts from 1, so the corresponding offset in the results table is 519.
+
+```{r results, message=FALSE}
+library(FITSio)
+
+standardize <- function(x) {
+  (x - mean(x)) / sd(x)
+}
+
+results <- read.csv(
+  "hw2.csv",
+  header = FALSE,
+  col.names = c("distance", "spectrumID", "i")
+)
+
+stopifnot(
+  nrow(results) == 100,
+  all(is.finite(results$distance)),
+  all(diff(results$distance) >= 0)
+)
+
+top3 <- head(results, 3)
+knitr::kable(top3, digits = 5, row.names = FALSE)
+
+target <- readFrameFromFITS("cB58_Lyman_break.fit")
+target_z <- standardize(target$FLUX)
+n <- length(target_z)
+```
+
+Each panel compares the standardized template in red with the best matching window in blue. The horizontal axis indexes samples within the window.
+
+```{r aligned-plots, fig.width=9, fig.height=5}
+for (k in seq_len(nrow(top3))) {
+  spectrum <- readFrameFromFITS(
+    file.path("data", top3$spectrumID[k])
+  )
+
+  start <- top3$i[k] + 1L
+  segment <- spectrum$flux[start:(start + n - 1)]
+  segment_z <- standardize(segment)
+
+  plot(
+    seq_len(n), segment_z,
+    type = "l",
+    col = "steelblue",
+    xlab = "Point within aligned segment",
+    ylab = "Standardized flux",
+    main = paste("Rank", k, ":", top3$spectrumID[k]),
+    ylim = range(c(target_z, segment_z))
+  )
+
+  lines(seq_len(n), target_z, col = "red", lwd = 2)
+
+  legend(
+    "topright",
+    legend = c("Target cB58", top3$spectrumID[k]),
+    col = c("red", "steelblue"),
+    lty = 1,
+    lwd = c(2, 1),
+    bty = "n",
+    cex = 0.8
+  )
+}
+```
+
+All three spectra share the broad dip near the start of the template. The first rises above the template toward the right edge. The second follows the overall shape more closely, though several dips differ in depth.
+
+The known cB58 observation has a sharp spike near sample 1,150 that the template lacks. That spike contributes to the Euclidean distance even after the two curves are aligned and standardized.

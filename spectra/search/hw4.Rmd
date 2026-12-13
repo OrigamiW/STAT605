@@ -1,0 +1,75 @@
+---
+title: "Searching 2,459 archives for spectra similar to cB58"
+author: "Yongrun Huang"
+output:
+  html_document:
+    self_contained: true
+---
+
+I tested the search on archive 3586, then used HTCondor to process one archive per job at the Center for High Throughput Computing. I pooled the results and kept the 100 closest matches.
+
+```{r setup, include=FALSE}
+library(FITSio)
+knitr::opts_chunk$set(echo = FALSE, fig.width = 9, fig.height = 4.5,
+                      fig.align = "center")
+
+visual_best_rank <- 2L
+
+standardize <- function(x) {
+  (x - mean(x)) / sd(x)
+}
+
+results <- read.csv("hw4best100.csv", header = FALSE,
+                    col.names = c("distance", "spectrumID", "i"),
+                    stringsAsFactors = FALSE)
+stopifnot(nrow(results) == 100L, !anyDuplicated(results$spectrumID),
+          all(is.finite(results$distance)), all(diff(results$distance) >= 0))
+top10 <- head(results, 10L)
+# To knit, put the template next to this file and the ten observed spectra in data/.
+target <- readFrameFromFITS("cB58_Lyman_break.fit")
+target_z <- standardize(target$FLUX)
+n <- length(target_z)
+
+plot_order <- c(visual_best_rank, setdiff(seq_len(nrow(top10)), visual_best_rank))
+```
+
+## Search and ranking
+
+I moved the cB58 template along each spectrum one sample at a time. At every position, I standardized the window using its own mean and standard deviation. The table lists the ten smallest Euclidean distances to the standardized template and the offsets where they occurred.
+
+```{r ranking}
+knitr::kable(data.frame(Rank = seq_len(nrow(top10)), top10),
+             col.names = c("Distance rank", "Distance", "Spectrum ID", "Shift"),
+             digits = 5, row.names = FALSE)
+```
+
+## The ten aligned spectra
+
+The first plot shows the second-ranked spectrum. Its broad trough near sample 240 and narrower dips near 400 and 650 align with the cB58 template. For each plot, I checked that the distance between the aligned curves matched the value in the table.
+
+```{r aligned-plots}
+for (k in plot_order) {
+  id <- top10$spectrumID[k]
+  spectrum <- readFrameFromFITS(file.path("data", id))
+  shift <- top10$i[k]
+  stopifnot(is.finite(shift), shift >= 0, shift == floor(shift),
+            shift + n <= length(spectrum$flux))
+
+  # With a zero-based shift, the first R index is shift + 1.
+  segment_z <- standardize(spectrum$flux[shift + seq_len(n)])
+  plotted_distance <- sqrt(sum((target_z - segment_z)^2))
+  if (!isTRUE(all.equal(plotted_distance, top10$distance[k], tolerance = 1e-6))) {
+    stop("Plotted distance disagrees with hw4best100.csv for ", id)
+  }
+
+  plot(seq_len(n), segment_z, type = "l", col = "steelblue",
+       xlab = "Point within aligned segment", ylab = "Standardized flux",
+       main = sprintf("Distance rank %d: %s", k, id),
+       sub = sprintf("Distance %.5f     Shift %d", top10$distance[k], shift),
+       ylim = range(c(target_z, segment_z)))
+  lines(seq_len(n), target_z, col = "red", lwd = 2)
+  legend("topright", legend = c("Target cB58", id),
+         col = c("red", "steelblue"), lty = 1, lwd = c(2, 1),
+         bg = "white", box.col = NA, cex = 0.8)
+}
+```
