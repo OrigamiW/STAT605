@@ -5,7 +5,7 @@
 | Project | Method | Key finding |
 | --- | --- | --- |
 | [Galaxy spectra](#finding-cb58-in-noisy-spectra) | Sliding-window search in R, distributed with HTCondor | The known cB58 spectrum rose from 32nd to 3rd out of 100 |
-| [NYC Citi Bike](#citi-bike-trips-by-rider-type) | Trip-weighted means by rider type in R | Casual trips averaged 7.82 minutes longer, with endpoints only 0.25 km farther apart |
+| [NYC Citi Bike](#citi-bike-trips-by-rider-type)<br>**Best Visualizations** | Trip-weighted means by rider type in R | Casual trips averaged 7.82 minutes longer, with endpoints only 0.25 km farther apart |
 | [Flight delays](#departure-delays-in-madison) | Parallel processing of 22 yearly files with Bash and Slurm | Average departure delay ranged from 3.42 minutes on Saturdays to 6.45 on Thursdays |
 
 ## Finding cB58 in noisy spectra
@@ -36,7 +36,7 @@ Shifting the second-ranked spectrum by 1,767 samples aligned its broad trough ne
 
 ## Citi Bike trips by rider type
 
-Our team analyzed **89,775,559 Citi Bike trips** in New York City in 2024 and 2025. The summary table has 96 rows covering 24 months, two rider types and two day types (weekday and weekend). To give every trip equal weight, we summed the minutes and distances for each rider type and divided each total by the corresponding trip count.
+Our team analyzed **89,775,559 Citi Bike trips** in New York City in 2024 and 2025. I compared members with casual riders using 96 groups of trips covering 24 months, two rider types, and weekdays versus weekends. I divided total minutes and total endpoint distance by the trip count for each rider type so that every ride carried the same weight.
 
 | Rider type | Trips | Share | Mean duration | Mean distance between endpoints |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,6 +48,13 @@ Casual trips lasted **70% longer** on average, while their endpoints were **13% 
 ![Monthly trips for members and casual riders, split by weekday and weekend, from January 2024 to December 2025](citi-bike/monthly-rides.png)
 
 From February to August 2025, monthly trip counts rose by a factor of **6.0** for casual riders and **2.2** for members.
+
+### Presentation and feedback
+
+Our team’s *Citi Bike Usage* presentation was one of three selected for **Best Visualizations** in the class peer review.
+
+- **Instructor John Gillett** highlighted how our charts showed differences by rider type, day of the week and season. He also valued our explanation of why a round trip can show zero distance.
+- **Teaching assistant Ming Pei** singled out the difference in average trip duration, **19.0 minutes for casual riders and 11.2 for members**. Pei suggested reporting medians alongside the means to show how much unusually long rides affect the comparison.
 
 [Project report](citi-bike/report.pdf) · [Slides 10–14](citi-bike/slides.pdf) · [R script for Kaggle](citi-bike/members_vs_casuals.R) · [Monthly data](citi-bike/monthly_group_summary.csv) · [Team repository](https://github.com/AdelaYan/stat405-group01-project)
 
